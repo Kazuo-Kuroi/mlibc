@@ -2,6 +2,11 @@
 if not posix_option
 	subdir_done()
 endif
+# Belka logs through its STREAMS log driver (sysdeps/belka/generic/syslog.cpp).
+if sysdeps_system != 'belka'
+	libc_sources += files('generic/syslog.cpp')
+endif
+
 libc_sources += files(
 	'generic/arpa-inet.cpp',
 	'generic/dirent.cpp',
@@ -32,7 +37,6 @@ libc_sources += files(
 	'generic/strings.cpp',
 	'generic/services.cpp',
 	'generic/sys-file.cpp',
-	'generic/syslog.cpp',
 	'generic/sys-mman.cpp',
 	'generic/sys-resource.cpp',
 	'generic/sys-select.cpp',
