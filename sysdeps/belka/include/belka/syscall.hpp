@@ -58,6 +58,7 @@ enum : long {
 	SYS_getgid = 47,
 	SYS_signal = 48,
 	SYS_ioctl = 54,
+	SYS_uadmin = 55,
 	SYS_fsync = 58,
 	SYS_execve = 59,
 	SYS_umask = 60,

@@ -33,6 +33,7 @@ libc_sources += files(
 	'generic/mount.cpp',
 	'generic/stropts.cpp',
 	'generic/syslog.cpp',
+	'generic/uadmin.cpp',
 	'generic/thread.cpp',
 	'generic/sproc.cpp',
 	host_machine.cpu_family() / 'sigtramp.S',
@@ -69,7 +70,8 @@ if not no_headers
 	endforeach
 	install_headers(abi_headers, subdir: 'abi-bits')
 	install_headers('include/sys/dlpi.h', 'include/sys/ipconf.h',
-		'include/sys/strlog.h', 'include/sys/tihdr.h',
+		'include/sys/strlog.h', 'include/sys/swap.h', 'include/sys/tihdr.h',
+		'include/sys/uadmin.h',
 		'include/sys/mount.h', 'include/sys/prctl.h',
 		subdir: 'sys')
 	install_headers('include/stropts.h')
