@@ -11,6 +11,7 @@
 #define A_REBOOT	1
 #define A_SHUTDOWN	2
 #define A_REMOUNT	4
+#define A_DUMP		5
 #define A_SWAPCTL	16
 
 #define AD_HALT		0
