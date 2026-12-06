@@ -71,7 +71,8 @@ if not no_headers
 	install_headers(abi_headers, subdir: 'abi-bits')
 	install_headers('include/sys/dlpi.h', 'include/sys/ipconf.h',
 		'include/sys/strlog.h', 'include/sys/swap.h', 'include/sys/tihdr.h',
-		'include/sys/uadmin.h',
+		'include/sys/uadmin.h', 'include/sys/mkdev.h',
+		'include/sys/sysmacros.h',
 		'include/sys/mount.h', 'include/sys/prctl.h',
 		subdir: 'sys')
 	install_headers('include/stropts.h')
