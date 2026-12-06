@@ -4,7 +4,8 @@
 /*
  * mount(2) and umount(2) as System V has them (Belka's <sys/mount.h>):
  * mflag must have MS_DATA, and fstype names the type ("ext2fs",
- * "tmpfs"); dataptr and datalen are passed on, and ignored for now.
+ * "tmpfs"); dataptr and datalen are passed on. Only xfs reads them: none
+ * (datalen 0) or a struct xfs_mount_data (datalen its size).
  */
 
 #ifdef __cplusplus
@@ -16,6 +17,15 @@ extern "C" {
 #define MS_DATA 0x04
 #define MS_NOSUID 0x10
 #define MS_REMOUNT 0x20
+
+/* xfs's options: XFS_MOUNT_RECOVER replays a dirty journal first. */
+#define XFS_MOUNT_VERSION 1
+#define XFS_MOUNT_RECOVER 0x01
+
+struct xfs_mount_data {
+	unsigned int xmd_version;
+	unsigned int xmd_flags;
+};
 
 #ifndef __MLIBC_ABI_ONLY
 
