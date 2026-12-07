@@ -18,9 +18,13 @@ extern "C" {
 #define MS_NOSUID 0x10
 #define MS_REMOUNT 0x20
 
-/* xfs's options: XFS_MOUNT_RECOVER replays a dirty journal first. */
+/*
+ * xfs's options: XFS_MOUNT_RECOVER replays a dirty journal first, and
+ * XFS_MOUNT_WRITER mounts read-write with the unfinished V4 writer.
+ */
 #define XFS_MOUNT_VERSION 1
 #define XFS_MOUNT_RECOVER 0x01
+#define XFS_MOUNT_WRITER 0x02
 
 struct xfs_mount_data {
 	unsigned int xmd_version;
