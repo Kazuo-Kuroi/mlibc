@@ -132,6 +132,10 @@ int Sysdeps<VmUnmap>::operator()(void *pointer, size_t size) {
 	return sc(belka::SYS_munmap, pointer, size).error;
 }
 
+int Sysdeps<Msync>::operator()(void *addr, size_t length, int flags) {
+	return sc(belka::SYS_msync, addr, length, flags).error;
+}
+
 int Sysdeps<VmProtect>::operator()(void *pointer, size_t size, int prot) {
 	return sc(belka::SYS_mprotect, pointer, size, prot).error;
 }

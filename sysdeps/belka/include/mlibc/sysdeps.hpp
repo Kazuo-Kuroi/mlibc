@@ -23,6 +23,7 @@ struct BelkaSysdepTags :
 	VmMap,
 	VmUnmap,
 	VmProtect,
+	Msync,
 	Open,
 	Openat,
 	Faccessat,

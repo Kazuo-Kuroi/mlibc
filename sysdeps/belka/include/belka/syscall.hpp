@@ -175,6 +175,7 @@ enum : long {
 	SYS_getresgid = 259,
 	SYS_sendmsg = 260,
 	SYS_recvmsg = 261,
+	SYS_msync = 262,
 };
 
 /* context() commands. */
