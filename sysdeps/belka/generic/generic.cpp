@@ -1157,11 +1157,12 @@ int Sysdeps<Sockatmark>::operator()(int fd, int *out) {
 }
 
 /*
- * sendmsg and recvmsg, over sendto and recvfrom: Belka has no calls of
- * their own, and no ancillary data. A message of several pieces is
- * gathered into one buffer, or scattered from one, so that a datagram
- * stays one datagram. Sending ancillary data is EOPNOTSUPP; none is
- * ever received (msg_controllen 0), and msg_flags is 0.
+ * sendmsg and recvmsg: the kernel's (260 and 261), which on a local
+ * socket take any number of pieces and pass descriptors (SCM_RIGHTS).
+ * A socket over TPI (TCP, UDP) takes one piece and no ancillary data:
+ * there the kernel says EOPNOTSUPP, and a message of several pieces is
+ * gathered into one buffer here, or scattered from one, over sendto and
+ * recvfrom, so that a datagram stays one datagram.
  */
 static int msg_total(const struct msghdr *hdr, size_t *total) {
 	size_t n = 0;
@@ -1179,8 +1180,13 @@ static int msg_total(const struct msghdr *hdr, size_t *total) {
 int Sysdeps<MsgSend>::operator()(int fd, const struct msghdr *hdr, int flags,
 		ssize_t *length) {
 	size_t total;
-	if (hdr->msg_controllen != 0)
-		return EOPNOTSUPP;
+	auto result = sc(belka::SYS_sendmsg, fd, hdr, flags);
+	if (!result.error) {
+		*length = static_cast<ssize_t>(result.value);
+		return 0;
+	}
+	if (result.error != EOPNOTSUPP || hdr->msg_controllen != 0)
+		return result.error;
 	if (int e = msg_total(hdr, &total); e)
 		return e;
 	auto to = static_cast<const struct sockaddr *>(hdr->msg_name);
@@ -1203,6 +1209,13 @@ int Sysdeps<MsgSend>::operator()(int fd, const struct msghdr *hdr, int flags,
 int Sysdeps<MsgRecv>::operator()(int fd, struct msghdr *hdr, int flags,
 		ssize_t *length) {
 	size_t total;
+	auto result = sc(belka::SYS_recvmsg, fd, hdr, flags);
+	if (!result.error) {
+		*length = static_cast<ssize_t>(result.value);
+		return 0;
+	}
+	if (result.error != EOPNOTSUPP)
+		return result.error;
 	if (int e = msg_total(hdr, &total); e)
 		return e;
 	auto from = static_cast<struct sockaddr *>(hdr->msg_name);

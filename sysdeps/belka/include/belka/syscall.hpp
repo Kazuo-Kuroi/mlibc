@@ -173,6 +173,8 @@ enum : long {
 	SYS_setresgid = 257,
 	SYS_getresuid = 258,
 	SYS_getresgid = 259,
+	SYS_sendmsg = 260,
+	SYS_recvmsg = 261,
 };
 
 /* context() commands. */
