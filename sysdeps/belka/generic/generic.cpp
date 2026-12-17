@@ -805,16 +805,12 @@ int Sysdeps<ClockGet>::operator()(int clock, time_t *secs, long *nanos) {
 	return 0;
 }
 
-/*
- * stime() (UnixWare's 25) sets the time of day in whole seconds, so a
- * fraction is rounded to the nearest; only CLOCK_REALTIME can be set.
- */
+/* Belka's clock_settime (275): only CLOCK_REALTIME can be set. */
 int Sysdeps<ClockSet>::operator()(int clock, time_t secs, long nanos) {
-	if (clock != CLOCK_REALTIME)
-		return EINVAL;
-	if (nanos < 0 || nanos >= 1000000000)
-		return EINVAL;
-	return sc(belka::SYS_stime, secs + (nanos >= 500000000)).error;
+	struct timespec ts;
+	ts.tv_sec = secs;
+	ts.tv_nsec = nanos;
+	return sc(belka::SYS_clock_settime, clock, &ts).error;
 }
 
 int Sysdeps<ClockGetres>::operator()(int clock, time_t *secs, long *nanos) {

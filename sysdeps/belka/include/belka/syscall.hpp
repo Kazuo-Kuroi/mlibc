@@ -188,6 +188,7 @@ enum : long {
 	SYS_mq_timedreceive = 272,
 	SYS_mq_notify = 273,
 	SYS_mq_getsetattr = 274,
+	SYS_clock_settime = 275,
 };
 
 /* context() commands. */
