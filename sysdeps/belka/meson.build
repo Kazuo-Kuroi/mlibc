@@ -35,6 +35,7 @@ libc_sources += files(
 	'generic/mount.cpp',
 	'generic/stropts.cpp',
 	'generic/syslog.cpp',
+	'generic/pidfd.cpp',
 	'generic/uadmin.cpp',
 	'generic/thread.cpp',
 	'generic/sproc.cpp',
@@ -75,7 +76,7 @@ if not no_headers
 		'include/sys/strlog.h', 'include/sys/swap.h', 'include/sys/tihdr.h',
 		'include/sys/uadmin.h', 'include/sys/mkdev.h',
 		'include/sys/sysmacros.h',
-		'include/sys/mount.h', 'include/sys/prctl.h',
+		'include/sys/mount.h', 'include/sys/pidfd.h', 'include/sys/prctl.h',
 		subdir: 'sys')
 	install_headers('include/stropts.h')
 endif

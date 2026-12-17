@@ -179,6 +179,9 @@ enum : long {
 	SYS_epoll_create = 263,
 	SYS_epoll_ctl = 264,
 	SYS_epoll_wait = 265,
+	SYS_pidfd_open = 266,
+	SYS_pidfd_send_signal = 267,
+	SYS_pidfd_getpid = 268,
 };
 
 /* context() commands. */
