@@ -274,6 +274,28 @@ int Sysdeps<Ppoll>::operator()(struct pollfd *fds, nfds_t count, const struct ti
 	return 0;
 }
 
+/* epoll: Linux's interface, Belka's numbers; the mask is held for the wait. */
+int Sysdeps<EpollCreate>::operator()(int flags, int *fd) {
+	auto r = sc(belka::SYS_epoll_create, flags);
+	if (r.error)
+		return r.error;
+	*fd = static_cast<int>(r.value);
+	return 0;
+}
+
+int Sysdeps<EpollCtl>::operator()(int epfd, int mode, int fd, struct epoll_event *ev) {
+	return sc(belka::SYS_epoll_ctl, epfd, mode, fd, ev).error;
+}
+
+int Sysdeps<EpollPwait>::operator()(int epfd, struct epoll_event *ev, int n, int timeout,
+		const sigset_t *sigmask, int *raised) {
+	auto r = sc(belka::SYS_epoll_wait, epfd, ev, n, timeout, sigmask);
+	if (r.error)
+		return r.error;
+	*raised = static_cast<int>(r.value);
+	return 0;
+}
+
 /*
  * select() through pollsys: readable is POLLIN or a hang-up or error,
  * writable POLLOUT or an error, and exceptional POLLPRI. The kernel

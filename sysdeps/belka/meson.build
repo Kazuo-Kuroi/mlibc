@@ -3,6 +3,8 @@ sysdep_supported_options = {
 	'posix-aio': false,
 	'glibc': true,
 	'bsd': true,
+	# epoll alone of the Linux options: the kernel has its calls.
+	'linux-epoll': true,
 }
 
 # No GNU IFUNCs: static programs are linked by linkers that do not
@@ -46,7 +48,7 @@ libc_sources += files(
 # that every meson implementation installs the header itself: muon
 # copies a link as a link.
 abi_belka_headers = [
-	'errno', 'fcntl', 'ioctls', 'nlink_t', 'poll', 'resource',
+	'epoll', 'errno', 'fcntl', 'ioctls', 'nlink_t', 'poll', 'resource',
 	'seek-whence', 'sig-limits', 'signal', 'sigset_t', 'stat', 'statvfs',
 	'termios', 'utmpx', 'utsname', 'vm-flags', 'wait',
 ]

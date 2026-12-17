@@ -176,6 +176,9 @@ enum : long {
 	SYS_sendmsg = 260,
 	SYS_recvmsg = 261,
 	SYS_msync = 262,
+	SYS_epoll_create = 263,
+	SYS_epoll_ctl = 264,
+	SYS_epoll_wait = 265,
 };
 
 /* context() commands. */
