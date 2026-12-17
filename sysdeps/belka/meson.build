@@ -36,6 +36,7 @@ libc_sources += files(
 	'generic/stropts.cpp',
 	'generic/syslog.cpp',
 	'generic/pidfd.cpp',
+	'generic/mqueue.cpp',
 	'generic/uadmin.cpp',
 	'generic/thread.cpp',
 	'generic/sproc.cpp',

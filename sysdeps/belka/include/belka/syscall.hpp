@@ -182,6 +182,12 @@ enum : long {
 	SYS_pidfd_open = 266,
 	SYS_pidfd_send_signal = 267,
 	SYS_pidfd_getpid = 268,
+	SYS_mq_open = 269,
+	SYS_mq_unlink = 270,
+	SYS_mq_timedsend = 271,
+	SYS_mq_timedreceive = 272,
+	SYS_mq_notify = 273,
+	SYS_mq_getsetattr = 274,
 };
 
 /* context() commands. */
