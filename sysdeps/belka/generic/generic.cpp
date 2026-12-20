@@ -875,6 +875,12 @@ int Sysdeps<Sysconf>::operator()(int num, long *ret) {
 		// lets sysconf() say, not the generic fallback's invented 25.
 		*ret = -1;
 		return 0;
+	case _SC_NPROCESSORS_ONLN:
+	case _SC_NPROCESSORS_CONF:
+		// No processor-count query is provided yet either: indeterminate,
+		// rather than the generic fallback's 1 and its warning on stderr.
+		*ret = -1;
+		return 0;
 	case _SC_PHYS_PAGES:
 	case _SC_AVPHYS_PAGES:
 		// No memory-count query is provided yet. Report an indeterminate
