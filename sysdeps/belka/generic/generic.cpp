@@ -24,6 +24,7 @@
 #include <sys/uio.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/sysconfig.h>
 
 #include <belka/syscall.hpp>
 #include <mlibc/all-sysdeps.hpp>
@@ -858,7 +859,20 @@ void Sysdeps<Yield>::operator()() {
 	sc(belka::SYS_yield);
 }
 
-/* The clock tick, which times() counts in; the rest is mlibc's to answer. */
+namespace {
+
+int sysconfig(int name, long *ret) {
+	auto r = sc(belka::SYS_sysconfig, name);
+	if (r.error)
+		return r.error;
+	*ret = static_cast<long>(r.value);
+	return 0;
+}
+
+} // namespace
+
+/* The clock tick, which times() counts in, the processor and memory
+ * counts, which sysconfig gives; the rest is mlibc's to answer. */
 int Sysdeps<Sysconf>::operator()(int num, long *ret) {
 	switch (num) {
 	case _SC_CLK_TCK:
@@ -875,18 +889,15 @@ int Sysdeps<Sysconf>::operator()(int num, long *ret) {
 		// lets sysconf() say, not the generic fallback's invented 25.
 		*ret = -1;
 		return 0;
-	case _SC_NPROCESSORS_ONLN:
+	// The processor and page counts are the kernel's, from sysconfig.
 	case _SC_NPROCESSORS_CONF:
-		// No processor-count query is provided yet either: indeterminate,
-		// rather than the generic fallback's 1 and its warning on stderr.
-		*ret = -1;
-		return 0;
+		return sysconfig(_CONFIG_NPROC_CONF, ret);
+	case _SC_NPROCESSORS_ONLN:
+		return sysconfig(_CONFIG_NPROC_ONLN, ret);
 	case _SC_PHYS_PAGES:
+		return sysconfig(_CONFIG_PHYS_PAGES, ret);
 	case _SC_AVPHYS_PAGES:
-		// No memory-count query is provided yet. Report an indeterminate
-		// value rather than the generic fallback's invented page count.
-		*ret = -1;
-		return 0;
+		return sysconfig(_CONFIG_AVPHYS_PAGES, ret);
 	default:
 		return EINVAL;
 	}
