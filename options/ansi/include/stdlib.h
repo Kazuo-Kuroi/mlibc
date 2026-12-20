@@ -34,8 +34,17 @@ typedef struct {
 
 #define RAND_MAX 0x7FFFFFFF
 
-/* TODO: this should not be a compile-time constant */
-#define MB_CUR_MAX ((size_t)4)
+/* The longest character in the current locale's encoding: 1 in the C locale. */
+#ifndef __MLIBC_ABI_ONLY
+#ifdef __cplusplus
+extern "C" {
+#endif
+size_t __mlibc_mb_cur_max(void);
+#ifdef __cplusplus
+}
+#endif
+#endif /* !__MLIBC_ABI_ONLY */
+#define MB_CUR_MAX (__mlibc_mb_cur_max())
 
 #ifndef __MLIBC_ABI_ONLY
 

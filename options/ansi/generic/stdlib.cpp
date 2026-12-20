@@ -473,6 +473,12 @@ int mblen(const char *mbs, size_t mb_limit) {
 	}
 }
 
+// MB_CUR_MAX: the locale's own figure, so that the C locale, whose encoding
+// is a byte to a character, says 1 and programs take their single-byte paths.
+size_t __mlibc_mb_cur_max(void) {
+	return mlibc::getActiveLocale()->ctype.mb_cur_max();
+}
+
 int mbtowc(wchar_t *__restrict wc, const char *__restrict mb, size_t max_size) {
 	auto cc = mlibc::current_charcode();
 

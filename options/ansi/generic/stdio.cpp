@@ -596,7 +596,7 @@ struct LimitedPrinter {
 			if (ret != static_cast<size_t>(-1))
 				count += ret;
 		} else {
-			char mb[MB_CUR_MAX];
+			char mb[MB_LEN_MAX];
 			auto ret = wcrtomb(mb, wc, &state);
 			if (ret != static_cast<size_t>(-1))
 				count += ret;
