@@ -25,8 +25,8 @@
 
 /*
  * Not in UnixWare 2; the values are the ones later System V releases
- * gave them. The kernel does not take these yet: the C library carries
- * them out around open().
+ * gave them. The kernel takes O_NOFOLLOW and O_DIRECTORY; the C library
+ * carries out O_CLOEXEC around open().
  */
 #define O_NOFOLLOW 0x20000
 #define O_CLOEXEC 0x800000

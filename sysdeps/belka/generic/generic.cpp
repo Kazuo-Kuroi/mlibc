@@ -37,9 +37,6 @@ extern "C" [[gnu::visibility("hidden")]] void __mlibc_collect_sproc();
 
 namespace {
 
-/* Flags the kernel does not take yet, which open() carries out itself. */
-constexpr int libc_open_flags = O_CLOEXEC | O_DIRECTORY | O_NOFOLLOW;
-
 int set_cloexec(int fd) {
 	return sc(belka::SYS_fcntl, fd, F_SETFD, FD_CLOEXEC).error;
 }
@@ -146,25 +143,11 @@ int Sysdeps<Open>::operator()(const char *pathname, int flags, mode_t mode, int 
 }
 
 int Sysdeps<Openat>::operator()(int dirfd, const char *pathname, int flags, mode_t mode, int *fd) {
-	if (flags & O_NOFOLLOW) {
-		struct stat st;
-		auto r = sc(belka::SYS_fstatat, dirfd, pathname, &st, AT_SYMLINK_NOFOLLOW);
-		if (!r.error && S_ISLNK(st.st_mode))
-			return ELOOP;
-	}
-	auto r = sc(belka::SYS_openat, dirfd, pathname, flags & ~libc_open_flags, mode);
+	/* The kernel does not take O_CLOEXEC yet: it is set afterwards. */
+	auto r = sc(belka::SYS_openat, dirfd, pathname, flags & ~O_CLOEXEC, mode);
 	if (r.error)
 		return r.error;
 	int nfd = static_cast<int>(r.value);
-	if (flags & O_DIRECTORY) {
-		struct stat st;
-		auto s = sc(belka::SYS_fstat, nfd, &st);
-		int e = s.error ? s.error : !S_ISDIR(st.st_mode) ? ENOTDIR : 0;
-		if (e) {
-			sc(belka::SYS_close, nfd);
-			return e;
-		}
-	}
 	if (flags & O_CLOEXEC) {
 		if (int e = set_cloexec(nfd); e) {
 			sc(belka::SYS_close, nfd);
