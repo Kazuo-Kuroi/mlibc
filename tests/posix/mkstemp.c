@@ -68,5 +68,26 @@ int main() {
 	}
 	free(p);
 
+	// Two names of one pattern differ, and neither file exists.
+	char first[] = "prefixXXXXXX", second[] = "prefixXXXXXX";
+	assert(mktemp(first) == first);
+	assert(mktemp(second) == second);
+	validate_pattern(first + 6);
+	validate_pattern(second + 6);
+	assert(strcmp(first, second));
+	assert(access(first, F_OK) == -1 && errno == ENOENT);
+
+	char bad[] = "prefixXXX";
+	assert(mktemp(bad) == bad);
+	assert(!*bad);
+
+	char dir[] = "prefixXXXXXX";
+	assert(mkdtemp(dir) == dir);
+	validate_pattern(dir + 6);
+	assert(!rmdir(dir));
+	char shortdir[] = "XXX";
+	assert(!mkdtemp(shortdir));
+	assert(errno == EINVAL);
+
 	return 0;
 }

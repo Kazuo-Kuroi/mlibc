@@ -202,7 +202,6 @@ int mkstemps(char *pattern, int suffixlen) {
 
 char *mkdtemp(char *pattern) {
 	auto n = strlen(pattern);
-	__ensure(n >= 6);
 	if(n < 6) {
 		errno = EINVAL;
 		return nullptr;
@@ -214,9 +213,8 @@ char *mkdtemp(char *pattern) {
 		return nullptr;
 	}
 
-	// TODO: Do an exponential search.
-	for(size_t i = 0; i < 999999; i++) {
-		__ensure(sprintf(pattern + (n - 6), "%06zu", i) == 6);
+	for(int i = 0; i < mlibc::temporaryNameTries; i++) {
+		mlibc::randomizeName(pattern + (n - 6));
 		if(int e = mlibc::sysdep_or_enosys<Mkdir>(pattern, S_IRWXU); !e) {
 			return pattern;
 		}else if(e != EEXIST) {

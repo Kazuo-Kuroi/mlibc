@@ -6,6 +6,8 @@
 #include <signal.h>
 #include <stdio.h>
 #include <wchar.h>
+#include <abi-bits/fcntl.h>
+#include <abi-bits/stat.h>
 #include <setjmp.h>
 #include <limits.h>
 
@@ -23,6 +25,7 @@
 #include <mlibc/threads.hpp>
 #include <mlibc/global-config.hpp>
 #include <mlibc/exit.hpp>
+#include <mlibc/stdlib.hpp>
 
 #if __MLIBC_POSIX_OPTION
 #include <pthread.h>
@@ -327,9 +330,33 @@ int system(const char *command) {
 	return status;
 }
 
-char *mktemp(char *) {
-	__ensure(!"Not implemented");
-	__builtin_unreachable();
+// The name is unused now, and an empty string if none is to be had.
+char *mktemp(char *pattern) {
+	auto n = strlen(pattern);
+	if(n < 6 || memcmp(pattern + n - 6, "XXXXXX", 6)) {
+		errno = EINVAL;
+		*pattern = '\0';
+		return pattern;
+	}
+
+	for(int i = 0; i < mlibc::temporaryNameTries; i++) {
+		struct stat st;
+
+		mlibc::randomizeName(pattern + n - 6);
+		int e = mlibc::sysdep_or_enosys<Stat>(mlibc::fsfd_target::path,
+				-1, pattern, AT_SYMLINK_NOFOLLOW, &st);
+		if(e == ENOENT)
+			return pattern;
+		if(e) {
+			errno = e;
+			*pattern = '\0';
+			return pattern;
+		}
+	}
+
+	errno = EEXIST;
+	*pattern = '\0';
+	return pattern;
 }
 
 void *bsearch(const void *key, const void *base, size_t count, size_t size,

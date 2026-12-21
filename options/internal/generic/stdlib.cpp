@@ -4,10 +4,28 @@
 #include <bits/ensure.h>
 #include <mlibc/all-sysdeps.hpp>
 #include <mlibc/stdlib.hpp>
-#include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 
 namespace mlibc {
+
+void randomizeName(char *name) {
+	static constexpr char chars[] =
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+	static uint32_t counter;
+	uint64_t value;
+
+	if(mlibc::sysdep_or_enosys<GetEntropy>(&value, sizeof(value))) {
+		// No randomness: names that are at least different.
+		value = __atomic_add_fetch(&counter, 1, __ATOMIC_RELAXED);
+		value = (value << 32 | static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&value)))
+			* 0x9E3779B97F4A7C15;
+	}
+	for(int i = 0; i < 6; i++) {
+		name[i] = chars[value % (sizeof(chars) - 1)];
+		value /= sizeof(chars) - 1;
+	}
+}
 
 int mkostemps(char *pattern, int suffixlen, int flags, int *fd) {
 	auto n = strlen(pattern);
@@ -23,11 +41,8 @@ int mkostemps(char *pattern, int suffixlen, int flags, int *fd) {
 		return EINVAL;
 	}
 
-	// TODO: Do an exponential search.
-	for(size_t i = 0; i < 999999; i++) {
-		char sfx = pattern[n - suffixlen];
-		__ensure(sprintf(pattern + (n - (6 + suffixlen)), "%06zu", i) == 6);
-		pattern[n - suffixlen] = sfx;
+	for(int i = 0; i < temporaryNameTries; i++) {
+		randomizeName(pattern + (n - (6 + suffixlen)));
 
 		if(int e = mlibc::sysdep<Open>(pattern, O_RDWR | O_CREAT | O_EXCL | flags, S_IRUSR | S_IWUSR, fd); !e) {
 			return 0;
