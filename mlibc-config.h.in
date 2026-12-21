@@ -1,6 +1,9 @@
 #ifndef _MLIBC_CONFIG_H
 #define _MLIBC_CONFIG_H
 
+/* Compilers for Linux include this themselves; others may not. */
+#include <stdc-predef.h>
+
 /* undefine our helper macros to allow use of #if checking */
 #undef __MLIBC_POSIX1
 #undef __MLIBC_POSIX2

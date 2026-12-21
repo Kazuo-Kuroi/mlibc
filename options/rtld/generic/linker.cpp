@@ -863,7 +863,9 @@ void ObjectRepository::_parseDynamic(SharedObject *object) {
 			// The DF_1_NODELETE flag has a similar effect to RTLD_NODELETE, both of which we
 			// ignore because we don't implement dlclose().
 			// DF_1_ORIGIN: $ORIGIN is always expanded.
-			if(dynamic->d_un.d_val & ~(DF_1_NOW | DF_1_PIE | DF_1_NODELETE | DF_1_ORIGIN))
+			// DF_1_DISPRELDNE is a note from the illumos linker, for its own later use.
+			if(dynamic->d_un.d_val & ~(DF_1_NOW | DF_1_PIE | DF_1_NODELETE | DF_1_ORIGIN
+					| DF_1_DISPRELDNE))
 				mlibc::infoLogger() << "\e[31mrtld: DT_FLAGS_1(" << frg::hex_fmt{dynamic->d_un.d_val}
 						<< ") is not implemented correctly!\e[39m"
 						<< frg::endlog;

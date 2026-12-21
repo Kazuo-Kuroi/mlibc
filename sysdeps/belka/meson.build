@@ -36,6 +36,7 @@ libc_sources += files(
 	'generic/stropts.cpp',
 	'generic/syslog.cpp',
 	'generic/pidfd.cpp',
+	'generic/random.cpp',
 	'generic/mqueue.cpp',
 	'generic/uadmin.cpp',
 	'generic/thread.cpp',
@@ -78,6 +79,7 @@ if not no_headers
 		'include/sys/uadmin.h', 'include/sys/mkdev.h',
 		'include/sys/sysmacros.h',
 		'include/sys/mount.h', 'include/sys/pidfd.h', 'include/sys/prctl.h',
+		'include/sys/random.h',
 		'include/sys/sysconfig.h',
 		subdir: 'sys')
 	install_headers('include/stropts.h')
