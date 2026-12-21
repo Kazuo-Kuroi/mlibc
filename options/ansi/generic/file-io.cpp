@@ -438,6 +438,10 @@ int abstract_file::_save_pos() {
 	if (_type == stream_type::file_like && _bufmode != buffer_mode::no_buffer) {
 		off_t new_offset;
 		auto seek_offset = (off_t(__offset) - off_t(__io_offset));
+		// Nothing to give back. The descriptor may since have been made a
+		// pipe, too, as a shell does with its standard output: do not ask it.
+		if (!seek_offset)
+			return 0;
 		if (int e = io_seek(seek_offset, SEEK_CUR, &new_offset); e) {
 			__status_bits |= __MLIBC_ERROR_BIT;
 			if(!mlibc::processIsExiting.load(std::memory_order_relaxed))
