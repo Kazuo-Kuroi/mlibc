@@ -97,6 +97,7 @@ private:
 
 	int _write_back();
 	int _save_pos();
+	off_t _unget_length();
 
 	void _ensure_allocation();
 

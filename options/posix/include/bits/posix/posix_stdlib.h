@@ -48,7 +48,7 @@ int mkstemp(char *__pattern);
 #endif /* defined(_DEFAULT_SOURCE) || __MLIBC_POSIX2008 || __MLIBC_XOPEN < 700 */
 
 /* Introduced in Issue 7. */
-#if defined(_DEFAULT_SOURCE) || __MLIBC_POSIX2024
+#if defined(_DEFAULT_SOURCE) || __MLIBC_POSIX2008
 char *mkdtemp(char *__path);
 #endif
 

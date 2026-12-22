@@ -24,6 +24,7 @@ struct BelkaSysdepTags :
 	VmUnmap,
 	VmProtect,
 	Msync,
+	PosixMadvise,
 	EpollCreate,
 	EpollCtl,
 	EpollPwait,

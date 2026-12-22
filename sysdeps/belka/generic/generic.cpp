@@ -134,6 +134,21 @@ int Sysdeps<Msync>::operator()(void *addr, size_t length, int flags) {
 	return sc(belka::SYS_msync, addr, length, flags).error;
 }
 
+// Advice is a hint, which POSIX lets the system ignore; Belka's pager
+// takes none. Only an unknown kind is an error.
+int Sysdeps<PosixMadvise>::operator()(void *, size_t, int advice) {
+	switch (advice) {
+	case POSIX_MADV_NORMAL:
+	case POSIX_MADV_SEQUENTIAL:
+	case POSIX_MADV_RANDOM:
+	case POSIX_MADV_WILLNEED:
+	case POSIX_MADV_DONTNEED:
+		return 0;
+	default:
+		return EINVAL;
+	}
+}
+
 int Sysdeps<VmProtect>::operator()(void *pointer, size_t size, int prot) {
 	return sc(belka::SYS_mprotect, pointer, size, prot).error;
 }
@@ -855,7 +870,8 @@ int sysconfig(int name, long *ret) {
 } // namespace
 
 /* The clock tick, which times() counts in, the processor and memory
- * counts, which sysconfig gives; the rest is mlibc's to answer. */
+ * counts and exec's limit, which sysconfig gives; the rest is mlibc's to
+ * answer. */
 int Sysdeps<Sysconf>::operator()(int num, long *ret) {
 	switch (num) {
 	case _SC_CLK_TCK:
@@ -872,7 +888,10 @@ int Sysdeps<Sysconf>::operator()(int num, long *ret) {
 		// lets sysconf() say, not the generic fallback's invented 25.
 		*ret = -1;
 		return 0;
-	// The processor and page counts are the kernel's, from sysconfig.
+	// The processor and page counts and exec's limit are the kernel's,
+	// from sysconfig.
+	case _SC_ARG_MAX:
+		return sysconfig(_CONFIG_ARG_MAX, ret);
 	case _SC_NPROCESSORS_CONF:
 		return sysconfig(_CONFIG_NPROC_CONF, ret);
 	case _SC_NPROCESSORS_ONLN:

@@ -3,11 +3,12 @@
 
 #include <mlibc-config.h>
 #include <abi-bits/ioctls.h>
+/* TIOCGWINSZ's structure, as glibc and the BSDs have it here. */
+#include <bits/winsize.h>
 
 /* On Linux, sys/ioctl.h includes the termios ioctls. */
 #if __MLIBC_LINUX_OPTION
 #	include <asm/ioctls.h>
-#	include <bits/winsize.h>
 #   include <sys/ttydefaults.h>
 #endif
 

@@ -338,7 +338,10 @@ int abstract_file::seek(off_t offset, int whence) {
 
 	off_t new_offset;
 	if(whence == SEEK_CUR) {
-		auto seek_offset = offset + (off_t(__offset) - off_t(__io_offset));
+		// Relative to the stream's position, which each ungetc() has
+		// moved back by one.
+		auto seek_offset = offset + (off_t(__offset) - off_t(__io_offset))
+				- _unget_length();
 		if(int e = io_seek(seek_offset, whence, &new_offset); e) {
 			__status_bits |= __MLIBC_ERROR_BIT;
 			return e;
@@ -435,9 +438,12 @@ int abstract_file::_save_pos() {
 	if (int e = _init_bufmode(); e)
 		return e;
 
-	if (_type == stream_type::file_like && _bufmode != buffer_mode::no_buffer) {
+	if (_type == stream_type::file_like) {
 		off_t new_offset;
-		auto seek_offset = (off_t(__offset) - off_t(__io_offset));
+		// Back to the stream's position: ahead of what was read in, and
+		// behind it by what was pushed back with ungetc(), which goes.
+		auto seek_offset = (off_t(__offset) - off_t(__io_offset))
+				- _unget_length();
 		// Nothing to give back. The descriptor may since have been made a
 		// pipe, too, as a shell does with its standard output: do not ask it.
 		if (!seek_offset)
@@ -451,6 +457,12 @@ int abstract_file::_save_pos() {
 		return 0;
 	}
 	return 0; // nothing to do for the rest
+}
+
+off_t abstract_file::_unget_length() {
+	if (!__unget_ptr)
+		return 0;
+	return off_t(__buffer_ptr - __unget_ptr);
 }
 
 int abstract_file::_reset() {
@@ -651,8 +663,10 @@ int fd_file::parse_modestring(const char *mode) {
 	while (*mode) {
 		if (*mode == '+') {
 			mode++; // This is already handled above.
-		} else if (*mode == 'b') {
-			mode++; // mlibc assumes that there is no distinction between text and binary.
+		} else if (*mode == 'b' || *mode == 't') {
+			// mlibc assumes that there is no distinction between text and
+			// binary; 't', for text, is a common extension.
+			mode++;
 		} else if (*mode == 'e') {
 			flags |= O_CLOEXEC;
 			mode++;
