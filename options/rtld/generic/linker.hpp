@@ -72,7 +72,14 @@ struct ObjectRepository {
 	frg::expected<LinkerError, SharedObject *> requestObjectAtPath(frg::string_view path,
 			Scope *localScope, bool createScope, uint64_t rts);
 
-	void discoverDependenciesFromLoadedObject(SharedObject *object);
+	// Returns the name of the first DT_NEEDED library that cannot be found,
+	// or nullptr when all of them were.
+	const char *discoverDependenciesFromLoadedObject(SharedObject *object);
+
+	// Forgets and unmaps the objects loaded after the first `count`, and
+	// shortens the dependency queue to `queued`: undoes a dlopen() that
+	// failed before it linked anything.
+	void unloadObjectsAfter(size_t count, size_t queued);
 
 	SharedObject *findCaller(void *address);
 
@@ -101,7 +108,7 @@ private:
 	void _parseVerdef(SharedObject *object);
 	void _parseVerneed(SharedObject *object);
 
-	void _discoverDependencies(SharedObject *object, Scope *localScope, uint64_t rts);
+	const char *_discoverDependencies(SharedObject *object, Scope *localScope, uint64_t rts);
 
 	void _addLoadedObject(SharedObject *object);
 
@@ -179,6 +186,9 @@ struct SharedObject {
 
 	// base address this shared object was loaded to
 	uintptr_t baseAddress;
+
+	// size of the address range mapped for the object from its file
+	size_t mappedSize = 0;
 
 	Scope *localScope;
 

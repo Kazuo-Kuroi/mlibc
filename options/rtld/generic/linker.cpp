@@ -466,9 +466,24 @@ frg::expected<LinkerError, SharedObject *> ObjectRepository::requestObjectAtPath
 	return object;
 }
 
-void ObjectRepository::discoverDependenciesFromLoadedObject(SharedObject *object) {
-	_discoverDependencies(object, object->localScope, object->objectRts);
+const char *ObjectRepository::discoverDependenciesFromLoadedObject(SharedObject *object) {
+	if(auto missing = _discoverDependencies(object, object->localScope, object->objectRts))
+		return missing;
 	_parseVerneed(object);
+	return nullptr;
+}
+
+void ObjectRepository::unloadObjectsAfter(size_t count, size_t queued) {
+	while(dependencyQueue.size() > queued)
+		dependencyQueue.pop();
+	while(loadedObjects.size() > count) {
+		auto object = loadedObjects.pop();
+		_nameMap.remove(object->name);
+		if(object->mappedSize)
+			mlibc::sysdep<VmUnmap>(reinterpret_cast<void *>(object->baseAddress),
+					object->mappedSize);
+		frg::destruct(getAllocator(), object);
+	}
 }
 
 SharedObject *ObjectRepository::findCaller(void *addr) {
@@ -661,6 +676,7 @@ frg::expected<LinkerError, void> ObjectRepository::_fetchFromFile(SharedObject *
 	}
 
 	object->baseAddress = reinterpret_cast<uintptr_t>(mappedAddr);
+	object->mappedSize = highest_address;
 #else
 	object->baseAddress = libraryBase;
 	libraryBase += (highest_address + (hugeSize - 1)) & ~(hugeSize - 1);
@@ -1131,7 +1147,7 @@ void ObjectRepository::_parseVerneed(SharedObject *object) {
 	}
 }
 
-void ObjectRepository::_discoverDependencies(SharedObject *object,
+const char *ObjectRepository::_discoverDependencies(SharedObject *object,
 		Scope *localScope, uint64_t rts) {
 	if(object->isMainObject) {
 		for(auto preload : *preloads) {
@@ -1168,7 +1184,7 @@ void ObjectRepository::_discoverDependencies(SharedObject *object,
 		auto libraryResult = requestObjectWithName(frg::string_view{library_str},
 				object, localScope, false, rts);
 		if(!libraryResult)
-			mlibc::panicLogger() << "Could not satisfy dependency " << library_str << frg::endlog;
+			return library_str;
 
 		auto library = libraryResult.value();
 		object->dependencies.push(library);
@@ -1177,6 +1193,7 @@ void ObjectRepository::_discoverDependencies(SharedObject *object,
 		library->wasVisited = true;
 		dependencyQueue.push_back(library);
 	}
+	return nullptr;
 }
 
 void ObjectRepository::_addLoadedObject(SharedObject *object) {

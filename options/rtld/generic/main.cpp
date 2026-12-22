@@ -670,7 +670,14 @@ extern "C" void *interpreterMain(uintptr_t *entry_stack) {
 	// Discover dependencies in a breadth-first search.
 	for (size_t i = 0; i < initialRepository->dependencyQueue.size(); i++) {
 		auto current = initialRepository->dependencyQueue[i];
-		initialRepository->discoverDependenciesFromLoadedObject(current);
+		if (auto missing = initialRepository->discoverDependenciesFromLoadedObject(current)) {
+			// Name what is missing and leave as a program that cannot be
+			// started does: with 127, not with a signal and a core.
+			mlibc::infoLogger() << "ld.so.1: " << execfn << ": "
+					<< missing << ": not found (needed by "
+					<< current->name << ")" << frg::endlog;
+			mlibc::sysdep<Exit>(127);
+		}
 		current->dependenciesDiscovered = true;
 	}
 #endif
@@ -758,6 +765,8 @@ void *__dlapi_open(const char *file, int flags, void *returnAddress) {
 		bool isGlobal = flags & RTLD_GLOBAL;
 		Scope *newScope = isGlobal ? globalScope.get() : nullptr;
 
+		size_t loaded = initialRepository->loadedObjects.size();
+		size_t queued = initialRepository->dependencyQueue.size();
 		frg::expected<LinkerError, SharedObject *> objectResult;
 		if (frg::string_view{file}.find_first('/') == size_t(-1)) {
 			// In order to know which RUNPATH / RPATH to process, we must find the calling object.
@@ -799,13 +808,35 @@ void *__dlapi_open(const char *file, int flags, void *returnAddress) {
 		}
 
 		object = objectResult.value();
-		initialRepository->discoverDependenciesFromLoadedObject(object);
-		for (size_t i = 0; i < initialRepository->dependencyQueue.size(); i++) {
+		// A library the object needs, or one of theirs, may be missing: then
+		// dlopen() fails, and whatever it loaded is let go again.
+		const char *missing = initialRepository->discoverDependenciesFromLoadedObject(object);
+		for (size_t i = 0; !missing && i < initialRepository->dependencyQueue.size(); i++) {
 			auto current = initialRepository->dependencyQueue[i];
 			if(!current->dependenciesDiscovered) {
-				initialRepository->discoverDependenciesFromLoadedObject(current);
-				current->dependenciesDiscovered = true;
+				missing = initialRepository->discoverDependenciesFromLoadedObject(current);
+				if(!missing)
+					current->dependenciesDiscovered = true;
 			}
+		}
+		if (missing) {
+			static char message[256];
+			size_t n = 0;
+			for (const char *s = "Cannot locate dependency "; *s; s++)
+				message[n++] = *s;
+			for (const char *s = missing; *s && n + 1 < sizeof(message); s++)
+				message[n++] = *s;
+			message[n] = 0;
+			lastError = message;
+			bool loadedNow = false;
+			for (size_t i = loaded; i < initialRepository->loadedObjects.size(); i++)
+				if (initialRepository->loadedObjects[i] == object)
+					loadedNow = true;
+			Scope *scope = (loadedNow && !isGlobal) ? object->localScope : nullptr;
+			initialRepository->unloadObjectsAfter(loaded, queued);
+			if (scope)
+				frg::destruct(getAllocator(), scope);
+			return nullptr;
 		}
 
 		Loader linker{object->localScope, nullptr, false, rts};
