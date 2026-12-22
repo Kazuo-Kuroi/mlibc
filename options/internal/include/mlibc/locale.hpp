@@ -123,8 +123,30 @@ extern frg::array<uint32_t, 11> cLocaleClassAlnum;
 extern frg::array<uint32_t, 42> cLocaleMapToUpper;
 extern frg::array<uint32_t, 42> cLocaleMapToLower;
 
+// The built-in UTF-8 locale's classes and case maps, from Unicode's
+// character database (utf8-ctype-tables.cpp, made by
+// scripts/gen-utf8-ctype.py).
+extern frg::array<uint32_t, 662> utf8ClassUpper;
+extern frg::array<uint32_t, 694> utf8ClassLower;
+extern frg::array<uint32_t, 2102> utf8ClassAlpha;
+extern frg::array<uint32_t, 118> utf8ClassDigit;
+extern frg::array<uint32_t, 118> utf8ClassXdigit;
+extern frg::array<uint32_t, 214> utf8ClassSpace;
+extern frg::array<uint32_t, 2454> utf8ClassPrint;
+extern frg::array<uint32_t, 2454> utf8ClassGraph;
+extern frg::array<uint32_t, 214> utf8ClassBlank;
+extern frg::array<uint32_t, 150> utf8ClassCntrl;
+extern frg::array<uint32_t, 1782> utf8ClassPunct;
+extern frg::array<uint32_t, 2102> utf8ClassAlnum;
+extern frg::array<uint32_t, 6806> utf8MapToUpper;
+extern frg::array<uint32_t, 6038> utf8MapToLower;
+
 struct nl_ctype : nl_category<LC_CTYPE, _NL_NUM_LC_CTYPE> {
 	nl_ctype();
+
+	// The built-in UTF-8 character type: C's for the bytes, UTF-8 for
+	// the encoding, and Unicode's classes and case maps for the rest.
+	static nl_ctype utf8();
 
 	frg::span<const uint32_t> class_table(size_t index) {
 		if (index < _NL_NUM_LC_CTYPE)

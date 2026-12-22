@@ -498,6 +498,7 @@ internal_sources = [
 	'options/internal/generic/inline-emitter.cpp',
 	'options/internal/generic/locale.cpp',
 	'options/internal/generic/locale-defaults.cpp',
+	'options/internal/generic/utf8-ctype-tables.cpp',
 	'options/internal/generic/sigset.cpp',
 	'options/internal/generic/strings.cpp',
 	'options/internal/generic/ubsan.cpp',

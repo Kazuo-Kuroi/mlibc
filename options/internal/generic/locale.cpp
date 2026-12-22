@@ -641,6 +641,25 @@ void localeinfo::updateLocaleName() {
 	}
 }
 
+// A locale of the UTF-8 codeset for which there is no data, C.UTF-8 or
+// en_US.UTF-8 alike: its LC_CTYPE is the built-in UTF-8 one and its other
+// categories are C's, under the name asked for.
+static bool applyBuiltinUtf8(int category, frg::string_view name, localeinfo *info) {
+	auto codeset = std::get<2>(parseLocaleName(name));
+	if (!codeset)
+		return false;
+	auto normalized = normalizeCodeset(*codeset);
+	if (frg::string_view{normalized.data(), normalized.size()} != "utf8")
+		return false;
+
+	if (category == LC_CTYPE)
+		info->ctype = nl_ctype::utf8();
+	else
+		info->resetCategory(category);
+	info->getCategoryLocaleName(category) = frg::string<MemoryAllocator>{name, getAllocator()};
+	return true;
+}
+
 // Apply the category for the locale `name` to the localeinfo object.
 // `name` must be a valid, standalone locale name; composites are not supported!
 bool applyCategory(int category, frg::string_view name, localeinfo *info) {
@@ -712,7 +731,7 @@ bool applyCategory(int category, frg::string_view name, localeinfo *info) {
 		return true;
 	}
 
-	return false;
+	return applyBuiltinUtf8(category, name, info);
 }
 
 // Load a locale definition for the categories in mask.
@@ -752,8 +771,9 @@ int loadLocale(int category_mask, frg::string_view name, localeinfo **base) {
 
 		if (cat_name == "POSIX" || cat_name == "C") {
 			info->resetCategory(mlibc_cat);
-		} else if (!findLocaleArchiveRecord(mlibc_cat, cat_name, info)) {
-			error |= !findLocaleFileRecord(mlibc_cat, cat_name, info);
+		} else if (!findLocaleArchiveRecord(mlibc_cat, cat_name, info)
+				&& !findLocaleFileRecord(mlibc_cat, cat_name, info)) {
+			error |= !applyBuiltinUtf8(mlibc_cat, cat_name, info);
 		}
 
 		if (error)

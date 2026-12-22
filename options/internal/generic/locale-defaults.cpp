@@ -109,6 +109,27 @@ nl_ctype::nl_ctype() {
 	set(_NL_CTYPE_EXTRA_MAP_14, frg::span<const uint32_t>{cLocaleMapToLower});
 }
 
+nl_ctype nl_ctype::utf8() {
+	nl_ctype c;
+	c.set(_NL_CTYPE_MB_CUR_MAX, uint32_t{4});
+	c.set(_NL_CTYPE_CODESET_NAME, {"UTF-8"});
+	c.set(_NL_CTYPE_EXTRA_MAP_1, frg::span<const uint32_t>{utf8ClassUpper});
+	c.set(_NL_CTYPE_EXTRA_MAP_2, frg::span<const uint32_t>{utf8ClassLower});
+	c.set(_NL_CTYPE_EXTRA_MAP_3, frg::span<const uint32_t>{utf8ClassAlpha});
+	c.set(_NL_CTYPE_EXTRA_MAP_4, frg::span<const uint32_t>{utf8ClassDigit});
+	c.set(_NL_CTYPE_EXTRA_MAP_5, frg::span<const uint32_t>{utf8ClassXdigit});
+	c.set(_NL_CTYPE_EXTRA_MAP_6, frg::span<const uint32_t>{utf8ClassSpace});
+	c.set(_NL_CTYPE_EXTRA_MAP_7, frg::span<const uint32_t>{utf8ClassPrint});
+	c.set(_NL_CTYPE_EXTRA_MAP_8, frg::span<const uint32_t>{utf8ClassGraph});
+	c.set(_NL_CTYPE_EXTRA_MAP_9, frg::span<const uint32_t>{utf8ClassBlank});
+	c.set(_NL_CTYPE_EXTRA_MAP_10, frg::span<const uint32_t>{utf8ClassCntrl});
+	c.set(_NL_CTYPE_EXTRA_MAP_11, frg::span<const uint32_t>{utf8ClassPunct});
+	c.set(_NL_CTYPE_EXTRA_MAP_12, frg::span<const uint32_t>{utf8ClassAlnum});
+	c.set(_NL_CTYPE_EXTRA_MAP_13, frg::span<const uint32_t>{utf8MapToUpper});
+	c.set(_NL_CTYPE_EXTRA_MAP_14, frg::span<const uint32_t>{utf8MapToLower});
+	return c;
+}
+
 nl_numeric::nl_numeric() {
 	set(DECIMAL_POINT, {"."});
 	set(THOUSEP, {""});
