@@ -883,6 +883,14 @@ int Sysdeps<Sysconf>::operator()(int num, long *ret) {
 	case _SC_SIGQUEUE_MAX:
 		*ret = 32;
 		return 0;
+	// A signal stack's sizes are the constants: the kernel's frame does
+	// not grow with the processor's state.
+	case _SC_MINSIGSTKSZ:
+		*ret = MINSIGSTKSZ;
+		return 0;
+	case _SC_SIGSTKSZ:
+		*ret = SIGSTKSZ;
+		return 0;
 	case _SC_CHILD_MAX:
 		// Belka has no per-user process limit: indeterminate, as POSIX
 		// lets sysconf() say, not the generic fallback's invented 25.
