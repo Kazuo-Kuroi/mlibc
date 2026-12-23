@@ -53,4 +53,8 @@ int Sysdeps<Munlockall>::operator()() {
 	return belka::sc(belka::SYS_memcntl, 0, 0, MC_UNLOCKAS, 0, 0, 0).error;
 }
 
+int Sysdeps<Mincore>::operator()(void *addr, size_t len, unsigned char *vec) {
+	return belka::sc(belka::SYS_mincore, addr, len, vec).error;
+}
+
 } // namespace mlibc

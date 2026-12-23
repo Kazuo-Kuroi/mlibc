@@ -45,8 +45,12 @@ int memfd_create(const char *__name, unsigned int __flags);
 
 #if __MLIBC_LINUX_OPTION && defined(_DEFAULT_SOURCE)
 int madvise(void *__addr, size_t __size, int __advise);
-int mincore(void *__addr, size_t __size, unsigned char *__vec);
 #endif /* __MLIBC_LINUX_OPTION && defined(_DEFAULT_SOURCE) */
+
+/* Belka: mincore is System V's too, so not only the Linux option's. */
+#if defined(_DEFAULT_SOURCE)
+int mincore(void *__addr, size_t __size, unsigned char *__vec);
+#endif /* defined(_DEFAULT_SOURCE) */
 
 #endif /* !__MLIBC_ABI_ONLY */
 

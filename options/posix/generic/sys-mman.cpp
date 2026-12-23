@@ -159,6 +159,9 @@ int madvise(void *addr, size_t length, int advice) {
 	return 0;
 }
 
+#endif /* __MLIBC_LINUX_OPTION */
+
+// Belka: mincore is System V's too, so not only the Linux option's.
 int mincore(void *addr, size_t length, unsigned char *vec) {
 	if(int e = mlibc::sysdep_or_enosys<Mincore>(addr, length, vec); e) {
 		errno = e;
@@ -166,4 +169,3 @@ int mincore(void *addr, size_t length, unsigned char *vec) {
 	}
 	return 0;
 }
-#endif /* __MLIBC_LINUX_OPTION */

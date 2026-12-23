@@ -32,6 +32,7 @@ libc_sources += files(
 	'generic/generic.cpp',
 	'generic/signal.cpp',
 	'generic/cwd.cpp',
+	'generic/fileadvice.cpp',
 	'generic/mount.cpp',
 	'generic/stropts.cpp',
 	'generic/syslog.cpp',

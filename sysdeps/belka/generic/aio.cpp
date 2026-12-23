@@ -20,7 +20,9 @@ struct Request {
 	State state;
 	Op op;
 	uint64_t ticket;
-	int fd;
+	int fd;			// the private reference, while queued or running
+	int user_fd;		// the descriptor the caller named
+	int group;		// its lio_listio group, or -1
 	off_t offset;
 	void *buffer;
 	size_t bytes;
@@ -30,6 +32,15 @@ struct Request {
 };
 
 Request requests[64];
+
+// A lio_listio(LIO_NOWAIT) list with a notification: sent when the last
+// of its requests is done (or cancelled).
+struct Group {
+	bool used;
+	int remaining;
+	struct sigevent event;
+};
+Group groups[16];
 pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 pthread_cond_t changed = PTHREAD_COND_INITIALIZER;
 bool worker_started;
@@ -73,6 +84,49 @@ Request *next_request() {
 	return oldest;
 }
 
+// Signals to send once the lock is dropped: a request's and its group's.
+struct Notes {
+	struct sigevent event[2 * 64];
+	int count;
+};
+
+void post(const struct sigevent &event) {
+	struct sigevent copy = event;
+	const struct timespec retry = {0, 1000000};
+	while (belka::sc(belka::SYS_aio_notify, copy.sigev_signo,
+			&copy.sigev_value).error == EAGAIN)
+		nanosleep(&retry, nullptr);
+}
+
+void post_all(const Notes &notes) {
+	for (int i = 0; i < notes.count; i++)
+		post(notes.event[i]);
+	if (notes.count >= 0)
+		mlibc::sysdep<FutexWake>(&completed, true);
+}
+
+// Finish r with result and error; the lock is held.
+void finish(Request *r, ssize_t result, int error, Notes *notes) {
+	if (r->fd >= 0)
+		close(r->fd);
+	r->fd = -1;
+	r->result = result;
+	r->error = error;
+	r->state = State::done;
+	__atomic_add_fetch(&completed, 1, __ATOMIC_RELEASE);
+	if (r->event.sigev_notify == SIGEV_SIGNAL)
+		notes->event[notes->count++] = r->event;
+	if (r->group >= 0) {
+		Group &g = groups[r->group];
+		if (--g.remaining == 0) {
+			if (g.event.sigev_notify == SIGEV_SIGNAL)
+				notes->event[notes->count++] = g.event;
+			g.used = false;
+		}
+		r->group = -1;
+	}
+}
+
 void *worker(void *) {
 	block_signals(nullptr);
 	for (;;) {
@@ -101,38 +155,31 @@ void *worker(void *) {
 			}
 		} while (result < 0 && errno == EINTR);
 		int error = result < 0 ? errno : 0;
-		auto event = r->event;
+		Notes notes;
+		notes.count = 0;
 
 		pthread_mutex_lock(&lock);
-		close(r->fd);
-		r->fd = -1;
-		r->result = result;
-		r->error = error;
-		r->state = State::done;
-		__atomic_add_fetch(&completed, 1, __ATOMIC_RELEASE);
+		finish(r, result, error, &notes);
 		pthread_mutex_unlock(&lock);
-
-		mlibc::sysdep<FutexWake>(&completed, true);
-		if (event.sigev_notify == SIGEV_SIGNAL) {
-			const struct timespec retry = {0, 1000000};
-			while (belka::sc(belka::SYS_aio_notify, event.sigev_signo,
-					&event.sigev_value).error == EAGAIN)
-				nanosleep(&retry, nullptr);
-		}
+		post_all(notes);
 	}
 }
 
-int submit(struct aiocb *cb, Op op) {
+bool valid_event(const struct sigevent &event) {
+	if (event.sigev_notify != SIGEV_NONE && event.sigev_notify != SIGEV_SIGNAL)
+		return false;
+	return event.sigev_notify != SIGEV_SIGNAL ||
+		(event.sigev_signo > 0 && event.sigev_signo < _NSIG);
+}
+
+// Queue cb under the lock, the caller holding it; group is -1 or a used group.
+int submit_locked(struct aiocb *cb, Op op, int group) {
 	if (!cb || (op != Op::sync && (cb->aio_reqprio != 0 || cb->aio_offset < 0)))
 		return EINVAL;
 	const auto event = cb->aio_sigevent;
-	if (event.sigev_notify != SIGEV_NONE && event.sigev_notify != SIGEV_SIGNAL)
-		return EINVAL;
-	if (event.sigev_notify == SIGEV_SIGNAL &&
-			(event.sigev_signo <= 0 || event.sigev_signo >= _NSIG))
+	if (!valid_event(event))
 		return EINVAL;
 
-	Guard guard;
 	if (find(cb))
 		return EINVAL;
 	Request *slot = nullptr;
@@ -167,7 +214,8 @@ int submit(struct aiocb *cb, Op op) {
 		return error;
 	}
 
-	*slot = {cb, State::queued, op, next_ticket++, fd, 0, nullptr, 0, event, 0, 0};
+	*slot = {cb, State::queued, op, next_ticket++, fd, cb->aio_fildes, group,
+		0, nullptr, 0, event, 0, 0};
 	if (op != Op::sync) {
 		slot->offset = cb->aio_offset;
 		slot->buffer = const_cast<void *>(cb->aio_buf);
@@ -175,6 +223,25 @@ int submit(struct aiocb *cb, Op op) {
 	}
 	pthread_cond_signal(&changed);
 	return 0;
+}
+
+int submit(struct aiocb *cb, Op op) {
+	Guard guard;
+	return submit_locked(cb, op, -1);
+}
+
+// A request lio_listio could not queue reports its error through
+// aio_error and aio_return, if a slot is free to hold it.
+void record_failure(struct aiocb *cb, int error) {
+	if (find(cb))
+		return;
+	for (auto &r : requests)
+		if (r.state == State::free) {
+			r = {cb, State::done, Op::read, next_ticket++, -1, cb->aio_fildes, -1,
+				0, nullptr, 0, cb->aio_sigevent, -1, error};
+			r.event.sigev_notify = SIGEV_NONE;
+			return;
+		}
 }
 
 } // namespace
@@ -190,6 +257,8 @@ static void aio_fork_finish(const sigset_t *old, bool child) {
 	if (child) {
 		for (auto &r : requests)
 			r.state = State::free;
+		for (auto &g : groups)
+			g.used = false;
 		pthread_mutex_t fresh_lock = PTHREAD_MUTEX_INITIALIZER;
 		pthread_cond_t fresh_changed = PTHREAD_COND_INITIALIZER;
 		lock = fresh_lock;
@@ -301,6 +370,144 @@ int Sysdeps<AioSuspend>::operator()(const struct aiocb *const list[],
 		if (error && error != EAGAIN)
 			return error;
 	}
+}
+
+} // namespace mlibc
+
+namespace mlibc {
+
+/*
+ * A queued request is cancelled: done, with ECANCELED, and its
+ * notification sent. A running one is not (AIO_NOTCANCELED); the worker
+ * is part way through its read or write.
+ */
+int Sysdeps<AioCancel>::operator()(int fildes, struct aiocb *cb, int *out) {
+	if (fcntl(fildes, F_GETFD) < 0)
+		return errno;
+	Notes notes;
+	notes.count = 0;
+	bool cancelled = false, running = false;
+	{
+		Guard guard;
+		for (auto &r : requests) {
+			if (r.state != State::queued && r.state != State::running)
+				continue;
+			if (cb ? r.key != cb : r.user_fd != fildes)
+				continue;
+			if (r.state == State::running) {
+				running = true;
+				continue;
+			}
+			finish(&r, -1, ECANCELED, &notes);
+			cancelled = true;
+		}
+	}
+	if (cancelled)
+		post_all(notes);
+	*out = running ? AIO_NOTCANCELED : cancelled ? AIO_CANCELED : AIO_ALLDONE;
+	return 0;
+}
+
+/*
+ * lio_listio: each entry is queued as aio_read or aio_write would queue
+ * it. LIO_WAIT then waits for all of them; LIO_NOWAIT sends sevp's
+ * signal when the last is done. An entry that cannot be queued makes the
+ * call fail with EIO (EAGAIN if none was queued for want of room), and
+ * reports its own error through aio_error.
+ */
+int Sysdeps<AioListio>::operator()(int mode, struct aiocb *__restrict const list[],
+		int count, struct sigevent *__restrict sevp) {
+	static constexpr int max_list = 64;
+	if (count < 0 || count > max_list || (count != 0 && !list))
+		return EINVAL;
+	struct sigevent none = {};
+	none.sigev_notify = SIGEV_NONE;
+	const struct sigevent &event = mode == LIO_NOWAIT && sevp ? *sevp : none;
+	if (!valid_event(event))
+		return EINVAL;
+
+	int queued = 0, failed = 0, again = 0, group = -1;
+	{
+		Guard guard;
+		if (event.sigev_notify == SIGEV_SIGNAL) {
+			for (int i = 0; i < 16; i++)
+				if (!groups[i].used) {
+					group = i;
+					break;
+				}
+			if (group < 0)
+				return EAGAIN;
+			// Held by one extra count until every entry is queued.
+			groups[group] = {true, 1, event};
+		}
+		for (int i = 0; i < count; i++) {
+			struct aiocb *cb = list[i];
+			if (!cb || cb->aio_lio_opcode == LIO_NOP)
+				continue;
+			int error;
+			if (cb->aio_lio_opcode == LIO_READ || cb->aio_lio_opcode == LIO_WRITE) {
+				if (group >= 0)
+					groups[group].remaining++;
+				error = submit_locked(cb, cb->aio_lio_opcode == LIO_READ ?
+					Op::read : Op::write, group);
+				if (error && group >= 0)
+					groups[group].remaining--;
+			} else {
+				error = EINVAL;
+			}
+			if (!error) {
+				queued++;
+				continue;
+			}
+			failed++;
+			if (error == EAGAIN)
+				again++;
+			record_failure(cb, error);
+		}
+	}
+	if (group >= 0) {
+		Notes notes;
+		notes.count = 0;
+		{
+			Guard guard;
+			Group &g = groups[group];
+			if (--g.remaining == 0) {
+				notes.event[notes.count++] = g.event;
+				g.used = false;
+			}
+		}
+		if (notes.count)
+			post_all(notes);
+	}
+
+	if (mode == LIO_WAIT) {
+		for (;;) {
+			int generation;
+			bool pending = false;
+			{
+				Guard guard;
+				for (int i = 0; i < count && !pending; i++) {
+					if (!list[i] || (list[i]->aio_lio_opcode != LIO_READ &&
+							list[i]->aio_lio_opcode != LIO_WRITE))
+						continue;
+					auto *r = find(list[i]);
+					if (r && (r->state == State::queued || r->state == State::running))
+						pending = true;
+				}
+				generation = __atomic_load_n(&completed, __ATOMIC_ACQUIRE);
+			}
+			if (!pending)
+				break;
+			int error = sysdep<FutexWait>(&completed, generation, nullptr);
+			if (error == EINTR)
+				return EINTR;
+			if (error && error != EAGAIN)
+				return error;
+		}
+	}
+	if (failed)
+		return queued == 0 && again == failed ? EAGAIN : EIO;
+	return 0;
 }
 
 } // namespace mlibc

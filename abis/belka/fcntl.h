@@ -14,8 +14,8 @@
 #define O_RDWR 0x0002
 #define O_ACCMODE 0x0003
 #define O_SYNC 0x0010
-#define O_DSYNC O_SYNC
-#define O_RSYNC O_SYNC
+#define O_DSYNC 0x0040
+#define O_RSYNC 0x8000
 #define O_APPEND 0x0008
 #define O_NONBLOCK 0x0080
 #define O_CREAT 0x0100
