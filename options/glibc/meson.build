@@ -47,7 +47,6 @@ if not no_headers
 		'include/sys/dir.h',
 		'include/sys/ioctl.h',
 		'include/sys/user.h',
-		'include/sys/procfs.h',
 		'include/sys/reg.h',
 		'include/sys/errno.h',
 		'include/sys/signal.h',
@@ -61,6 +60,11 @@ if not no_headers
 		'include/sys/io.h',
 		subdir: 'sys'
 	)
+	# Belka's <sys/procfs.h> is its kernel's, System V's /proc; Belka's
+	# build installs it.
+	if sysdeps_system != 'belka'
+		install_headers('include/sys/procfs.h', subdir: 'sys')
+	endif
 	install_headers(
 		'include/net/ethernet.h',
 		'include/net/route.h',
