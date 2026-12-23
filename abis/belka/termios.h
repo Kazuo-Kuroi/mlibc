@@ -49,6 +49,7 @@ typedef unsigned int tcflag_t;
 #define IXANY 0004000
 #define IXOFF 0010000
 #define IMAXBEL 0020000
+#define IUTF8 0040000
 
 /* bitwise flags for c_oflag in struct termios */
 #define OPOST 0000001

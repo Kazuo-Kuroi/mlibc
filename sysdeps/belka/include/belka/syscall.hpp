@@ -103,6 +103,7 @@ enum : long {
 	SYS_uname = 135,
 	SYS_setegid = 136,
 	SYS_sysconfig = 137,
+	SYS_adjtime = 138,
 	SYS_systeminfo = 139,
 	SYS_seteuid = 141,
 	SYS_setitimer = 169,

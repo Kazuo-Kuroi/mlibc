@@ -2,13 +2,15 @@
 #ifndef _SYS_TTYDEFAULTS_H
 #define _SYS_TTYDEFAULTS_H
 
-/* Values taken from musl */
-
-#define TTYDEF_IFLAG (BRKINT | ISTRIP | ICRNL | IMAXBEL | IXON | IXANY)
-#define TTYDEF_OFLAG (OPOST | ONLCR | XTABS)
-#define TTYDEF_LFLAG (ECHO | ICANON | ISIG | IEXTEN | ECHOE|ECHOKE|ECHOCTL)
-#define TTYDEF_CFLAG (CREAD | CS7 | PARENB | HUPCL)
-#define TTYDEF_SPEED (B9600)
+/*
+ * Belka: the kernel's own defaults (kern/tty.c), 8 bits and UTF-8, in
+ * place of musl's (7 bits with parity, ISTRIP), which stty sane set.
+ */
+#define TTYDEF_IFLAG (BRKINT | ICRNL | IXON | IMAXBEL | IUTF8)
+#define TTYDEF_OFLAG (OPOST | ONLCR)
+#define TTYDEF_LFLAG (ISIG | ICANON | ECHO | ECHOE | ECHOK | IEXTEN | ECHOCTL | ECHOKE)
+#define TTYDEF_CFLAG (CREAD | CS8 | HUPCL)
+#define TTYDEF_SPEED (B38400)
 
 #define CTRL(x) ((x) & 037)
 #define CEOF CTRL('d')

@@ -36,6 +36,8 @@ int setitimer(int __which, const struct itimerval *__new_value,
 
 #if defined(_DEFAULT_SOURCE)
 int settimeofday(const struct timeval *__result, const struct timezone *__zone);
+/* Belka: slew the time of day (the kernel's adjtime). */
+int adjtime(const struct timeval *__delta, struct timeval *__olddelta);
 
 void timeradd(const struct timeval *__a, const struct timeval *__b, struct timeval *__res);
 void timersub(const struct timeval *__a, const struct timeval *__b, struct timeval *__res);

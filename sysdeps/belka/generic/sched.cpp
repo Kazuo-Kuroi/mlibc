@@ -4,6 +4,7 @@
 #include <string.h>
 #include <sys/priocntl.h>
 #include <sys/resource.h>
+#include <sys/time.h>
 #include <sys/rtpriocntl.h>
 #include <sys/tspriocntl.h>
 
@@ -184,3 +185,13 @@ int Sysdeps<SetParam>::operator()(pid_t pid, const struct sched_param *param) {
 }
 
 } // namespace mlibc
+
+// adjtime: the kernel's slew of the time of day.
+extern "C" int adjtime(const struct timeval *delta, struct timeval *olddelta) {
+	auto r = belka::sc(belka::SYS_adjtime, delta, olddelta);
+	if (r.error) {
+		errno = r.error;
+		return -1;
+	}
+	return 0;
+}
