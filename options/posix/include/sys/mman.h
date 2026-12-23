@@ -27,6 +27,11 @@ int munlock(const void *__addr, size_t __size);
 int munlockall(void);
 
 int posix_madvise(void *__addr, size_t __size, int __advise);
+
+#if defined(_DEFAULT_SOURCE)
+/* Belka: System V's memory control, under mlock and mlockall. */
+int memcntl(void *__addr, size_t __len, int __cmd, void *__arg, int __attr, int __mask);
+#endif
 int msync(void *__addr, size_t __size, int __flags);
 
 int shm_open(const char *__name, int __oflag, mode_t __mode);

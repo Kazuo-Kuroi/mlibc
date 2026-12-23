@@ -33,9 +33,10 @@ extern "C" {
 #define RLIMIT_VMEM 6
 #define RLIMIT_AS RLIMIT_VMEM
 #define RLIMIT_NPROC 7	/* Belka: processes of the real user id */
+#define RLIMIT_MEMLOCK 8	/* Belka: memory locked, bytes */
 
 #if defined(_DEFAULT_SOURCE) || __MLIBC_XOPEN
-#define RLIMIT_NLIMITS 8
+#define RLIMIT_NLIMITS 9
 #endif
 
 #if defined(_DEFAULT_SOURCE) || __MLIBC_XOPEN

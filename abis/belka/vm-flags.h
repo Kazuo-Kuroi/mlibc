@@ -25,6 +25,14 @@
 #define MCL_CURRENT 0x1
 #define MCL_FUTURE 0x2
 
+/* Belka: memcntl()'s commands, System V's. */
+#define MC_SYNC 1
+#define MC_LOCK 2
+#define MC_UNLOCK 3
+#define MC_ADVISE 4
+#define MC_LOCKAS 5
+#define MC_UNLOCKAS 6
+
 #define POSIX_MADV_NORMAL 0
 #define POSIX_MADV_RANDOM 1
 #define POSIX_MADV_SEQUENTIAL 2

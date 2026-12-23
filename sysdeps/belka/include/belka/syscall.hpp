@@ -99,6 +99,7 @@ enum : long {
 	SYS_setrlimit = 128,
 	SYS_getrlimit = 129,
 	SYS_lchown = 130,
+	SYS_memcntl = 131,
 	SYS_rename = 134,
 	SYS_uname = 135,
 	SYS_setegid = 136,

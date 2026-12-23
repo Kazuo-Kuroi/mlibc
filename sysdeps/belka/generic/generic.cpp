@@ -379,6 +379,12 @@ int Sysdeps<Fsync>::operator()(int fd) {
 	return sc(belka::SYS_fsync, fd).error;
 }
 
+// The kernel writes a file's data and its inode together: fdatasync is
+// fsync, which POSIX allows.
+int Sysdeps<Fdatasync>::operator()(int fd) {
+	return sc(belka::SYS_fsync, fd).error;
+}
+
 int Sysdeps<Chmod>::operator()(const char *pathname, mode_t mode) {
 	return sc(belka::SYS_chmod, pathname, mode).error;
 }
@@ -1025,6 +1031,35 @@ int Sysdeps<SetSid>::operator()(pid_t *sid) {
 /* fork() returns the other process's ID, and in %rdx whether this is the child. */
 int Sysdeps<Execve>::operator()(const char *path, char *const argv[], char *const envp[]) {
 	return sc(belka::SYS_execve, path, argv, envp).error;
+}
+
+/*
+ * waitid() is waitsys(), with mlibc's id types put as the kernel numbers
+ * them; it waits by process, process group, or for any child.
+ */
+int Sysdeps<Waitid>::operator()(idtype_t idtype, id_t id, siginfo_t *info, int options) {
+	int kt;
+	switch (idtype) {
+	case P_PID:
+		kt = belka::P_PID;
+		break;
+	case P_PGID:
+		kt = belka::P_PGID;
+		break;
+	case P_ALL:
+		kt = belka::P_ALL;
+		break;
+	default:
+		return EINVAL;
+	}
+	siginfo_t si;
+	memset(&si, 0, sizeof(si));
+	auto r = sc(belka::SYS_waitsys, kt, id, &si, options);
+	if (r.error)
+		return r.error;
+	if (info)
+		*info = si;
+	return 0;
 }
 
 /*

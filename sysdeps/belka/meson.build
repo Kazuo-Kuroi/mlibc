@@ -41,6 +41,7 @@ libc_sources += files(
 	'generic/ipc.cpp',
 	'generic/timer.cpp',
 	'generic/sched.cpp',
+	'generic/memcntl.cpp',
 	'generic/uadmin.cpp',
 	'generic/thread.cpp',
 	'generic/sproc.cpp',
