@@ -17,6 +17,8 @@ int msgctl(int __msqid, int __cmd, struct msqid_ds *__buf);
 
 ssize_t msgrcv(int __msqid, void *__msgp, size_t __size, long __msgtyp, int __msgflg);
 int msgsnd(int __msqid, const void *__msgp, size_t __size, int __msgflg);
+/* Belka: the queues' ids, for ipcs. */
+int msgids(int *__buf, unsigned int __nids, unsigned int *__pnids);
 
 #endif /* !__MLIBC_ABI_ONLY */
 

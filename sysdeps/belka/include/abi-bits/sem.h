@@ -1,1 +1,1 @@
-../../../../abis/linux/sem.h
+../../../../abis/belka/sem.h

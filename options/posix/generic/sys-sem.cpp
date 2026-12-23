@@ -20,9 +20,21 @@ int semget(key_t key, int n, int fl) {
 	return id;
 }
 
-int semop(int, struct sembuf *, size_t) {
-	__ensure(!"Not implemented");
-	__builtin_unreachable();
+// Belka: semop and semtimedop, through the Semop sysdep.
+int semop(int id, struct sembuf *sops, size_t n) {
+	if(int e = mlibc::sysdep_or_enosys<Semop>(id, sops, n, nullptr); e) {
+		errno = e;
+		return -1;
+	}
+	return 0;
+}
+
+int semtimedop(int id, struct sembuf *sops, size_t n, const struct timespec *timeout) {
+	if(int e = mlibc::sysdep_or_enosys<Semop>(id, sops, n, timeout); e) {
+		errno = e;
+		return -1;
+	}
+	return 0;
 }
 
 union semun {

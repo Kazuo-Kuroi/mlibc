@@ -97,6 +97,7 @@ SYSDEP_FUNC(VmReadahead, void *pointer, size_t size);
 #if __MLIBC_POSIX_OPTION
 #include <abi-bits/msg.h>
 #include <abi-bits/sched_param.h>
+#include <abi-bits/sem.h>
 #include <abi-bits/shm.h>
 
 SYSDEP_FUNC(Readv, int fd, const struct iovec *iovs, int iovc, ssize_t *bytes_read);
@@ -248,6 +249,8 @@ SYSDEP_FUNC(ThreadGetname, void *tcb, char *name, size_t size);
 SYSDEP_FUNC(Sysconf, int num, long *ret);
 SYSDEP_FUNC(Semget, key_t key, int n, int fl, int *id);
 SYSDEP_FUNC(Semctl, int semid, int semnum, int cmd, void *semun, int *ret);
+/* Belka: semop and semtimedop (timeout relative, or null). */
+SYSDEP_FUNC(Semop, int semid, struct sembuf *sops, size_t nsops, const struct timespec *timeout);
 SYSDEP_FUNC(GetAffinity, pid_t pid, size_t cpusetsize, cpu_set_t *mask);
 SYSDEP_FUNC(GetThreadaffinity, pid_t tid, size_t cpusetsize, cpu_set_t *mask);
 SYSDEP_FUNC(SetAffinity, pid_t pid, size_t cpusetsize, const cpu_set_t *mask);

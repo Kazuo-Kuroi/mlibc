@@ -38,6 +38,7 @@ libc_sources += files(
 	'generic/pidfd.cpp',
 	'generic/random.cpp',
 	'generic/mqueue.cpp',
+	'generic/ipc.cpp',
 	'generic/uadmin.cpp',
 	'generic/thread.cpp',
 	'generic/sproc.cpp',
@@ -51,16 +52,17 @@ libc_sources += files(
 # that every meson implementation installs the header itself: muon
 # copies a link as a link.
 abi_belka_headers = [
-	'epoll', 'errno', 'fcntl', 'ioctls', 'nlink_t', 'poll', 'resource',
-	'seek-whence', 'sig-limits', 'signal', 'sigset_t', 'stat', 'statvfs',
-	'termios', 'utmpx', 'utsname', 'vm-flags', 'wait',
+	'epoll', 'errno', 'fcntl', 'ioctls', 'ipc', 'msg', 'nlink_t', 'poll',
+	'resource', 'seek-whence', 'sem', 'shm', 'sig-limits', 'signal',
+	'sigset_t', 'stat', 'statvfs', 'termios', 'utmpx', 'utsname',
+	'vm-flags', 'wait',
 ]
 abi_linux_headers = [
 	'access', 'aio', 'auxv', 'blkcnt_t', 'blksize_t', 'clockid_t',
 	'dev_t', 'fd_set', 'fsblkcnt_t', 'fsfilcnt_t', 'gid_t', 'in', 'ino_t',
-	'ipc', 'limits', 'mode_t', 'mqueue', 'msg', 'pid_t',
+	'limits', 'mode_t', 'mqueue', 'pid_t',
 	'riscv-hwprobe', 'rlim_t', 'route', 'sa_family_t',
-	'sched_param', 'sem', 'shm', 'sigevent', 'sigval',
+	'sched_param', 'sigevent', 'sigval',
 	'sockaddr_storage', 'socket', 'socklen_t', 'suseconds_t',
 	'time', 'uid_t', 'utmp-defines',
 ]
