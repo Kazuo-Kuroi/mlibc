@@ -39,6 +39,7 @@ libc_sources += files(
 	'generic/random.cpp',
 	'generic/mqueue.cpp',
 	'generic/ipc.cpp',
+	'generic/timer.cpp',
 	'generic/uadmin.cpp',
 	'generic/thread.cpp',
 	'generic/sproc.cpp',

@@ -46,6 +46,11 @@ typedef struct {
 			clock_t __stime;
 		} __proc;
 		struct {
+			int __timerid;		/* SI_TIMER */
+			int __overrun;
+			union sigval __value;	/* as __proc's */
+		} __timer;
+		struct {
 			void *__addr;		/* faults */
 		} __fault;
 		struct {
@@ -61,6 +66,8 @@ typedef struct {
 #define si_value __data.__proc.__u.__value
 #define si_utime __data.__proc.__utime
 #define si_stime __data.__proc.__stime
+#define si_timerid __data.__timer.__timerid
+#define si_overrun __data.__timer.__overrun
 #define si_addr __data.__fault.__addr
 #define si_band __data.__poll.__band
 

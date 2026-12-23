@@ -193,6 +193,12 @@ enum : long {
 	SYS_mq_notify = 273,
 	SYS_mq_getsetattr = 274,
 	SYS_clock_settime = 275,
+	SYS_timer_create = 276,
+	SYS_timer_settime = 277,
+	SYS_timer_gettime = 278,
+	SYS_timer_getoverrun = 279,
+	SYS_timer_delete = 280,
+	SYS_timer_wait = 281,
 };
 
 /* context() commands. */
