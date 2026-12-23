@@ -40,6 +40,7 @@ libc_sources += files(
 	'generic/mqueue.cpp',
 	'generic/ipc.cpp',
 	'generic/timer.cpp',
+	'generic/sched.cpp',
 	'generic/uadmin.cpp',
 	'generic/thread.cpp',
 	'generic/sproc.cpp',
@@ -84,6 +85,8 @@ if not no_headers
 		'include/sys/mount.h', 'include/sys/pidfd.h', 'include/sys/prctl.h',
 		'include/sys/random.h',
 		'include/sys/sysconfig.h',
+		'include/sys/priocntl.h', 'include/sys/procset.h',
+		'include/sys/rtpriocntl.h', 'include/sys/tspriocntl.h',
 		subdir: 'sys')
 	install_headers('include/stropts.h')
 endif

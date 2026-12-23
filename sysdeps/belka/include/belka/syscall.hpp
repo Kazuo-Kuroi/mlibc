@@ -89,6 +89,7 @@ enum : long {
 	SYS_statvfs = 103,
 	SYS_fstatvfs = 104,
 	SYS_waitsys = 107,
+	SYS_priocntl = 112,
 	SYS_mmap = 115,
 	SYS_mprotect = 116,
 	SYS_munmap = 117,
@@ -199,6 +200,9 @@ enum : long {
 	SYS_timer_getoverrun = 279,
 	SYS_timer_delete = 280,
 	SYS_timer_wait = 281,
+	SYS_setpriority = 282,
+	SYS_getpriority = 283,
+	SYS_getloadavg = 284,
 };
 
 /* context() commands. */

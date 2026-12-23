@@ -16,7 +16,9 @@ extern "C" {
 
 /* TODO: move to own file and include in sys/types.h */
 typedef enum {
-	P_ALL, P_PID, P_PGID, P_PIDFD
+	P_ALL, P_PID, P_PGID, P_PIDFD,
+	/* Belka: System V's others, for priocntl. */
+	P_PPID, P_SID, P_CID, P_UID, P_GID
 } idtype_t;
 
 #ifndef __MLIBC_ABI_ONLY
