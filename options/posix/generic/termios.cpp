@@ -8,6 +8,16 @@
 #include <bits/ensure.h>
 #include <mlibc/all-sysdeps.hpp>
 
+#if defined(__MLIBC_SVR4_SPEEDS)
+/* Belka: codes 16-31 are CBAUDEXT and the code's low four bits. */
+speed_t cfgetispeed(const struct termios *tios) {
+	return cfgetospeed(tios);
+}
+
+speed_t cfgetospeed(const struct termios *tios) {
+	return (tios->c_cflag & CBAUD) | ((tios->c_cflag & CBAUDEXT) ? 16 : 0);
+}
+#else
 speed_t cfgetispeed(const struct termios *tios) {
 	return tios->c_cflag & CBAUD;
 }
@@ -15,12 +25,24 @@ speed_t cfgetispeed(const struct termios *tios) {
 speed_t cfgetospeed(const struct termios *tios) {
 	return tios->c_cflag & CBAUD;
 }
+#endif
 
 int cfsetispeed(struct termios *termios, speed_t speed) {
 	return speed ? cfsetospeed(termios, speed) : 0;
 }
 
 int cfsetospeed(struct termios *termios, speed_t speed) {
+#if defined(__MLIBC_SVR4_SPEEDS)
+	if(speed > B4000000) {
+		errno = EINVAL;
+		return -1;
+	}
+
+	termios->c_cflag &= ~(tcflag_t)(CBAUD | CBAUDEXT);
+	termios->c_cflag |= speed & CBAUD;
+	if(speed & 16)
+		termios->c_cflag |= CBAUDEXT;
+#else
 	if(speed & ~CBAUD) {
 		errno = EINVAL;
 		return -1;
@@ -28,6 +50,7 @@ int cfsetospeed(struct termios *termios, speed_t speed) {
 
 	termios->c_cflag &= ~CBAUD;
 	termios->c_cflag |= speed;
+#endif
 
 	return 0;
 }

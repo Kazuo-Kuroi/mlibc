@@ -97,6 +97,9 @@ typedef unsigned int tcflag_t;
 #define CLOCAL 0004000
 
 /* bitwise constants for c_lflag in struct termios */
+/* Belka: speed codes 16-31 are CBAUDEXT plus the low four bits (SVR4). */
+#define __MLIBC_SVR4_SPEEDS 1
+
 #define ISIG 0000001
 #define ICANON 0000002
 #define ECHO 0000010
@@ -112,6 +115,8 @@ typedef unsigned int tcflag_t;
 #define CBAUD   0000017
 #define CIBAUD  03600000
 #define IBSHIFT 16
+#define CBAUDEXT  010000000
+#define CIBAUDEXT 020000000
 
 #define XCASE   0000004
 #define ECHOCTL 0001000
