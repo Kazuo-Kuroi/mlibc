@@ -1105,8 +1105,12 @@ void ObjectRepository::_parseVerneed(SharedObject *object) {
 			elf_vernaux aux;
 			memcpy(&aux, reinterpret_cast<void *>(auxAddr), sizeof(elf_vernaux));
 
-			// TODO(qookie): Handle weak versions.
-			__ensure(!aux.vna_flags);
+			// Belka: illumos ld marks a version needed only for information
+			// (VER_FLG_INFO, as Solaris's ld does for inherited versions)
+			// or weakly; neither need be defined by the target.
+			constexpr uint16_t verFlgInfo = 4;
+			bool optional = aux.vna_flags & (VER_FLG_WEAK | verFlgInfo);
+			__ensure(!(aux.vna_flags & ~(VER_FLG_WEAK | verFlgInfo)));
 
 			const char *name =
 				reinterpret_cast<const char *>(
@@ -1130,6 +1134,10 @@ void ObjectRepository::_parseVerneed(SharedObject *object) {
 				}
 			}
 
+			if(!ver && optional) {
+				auxAddr += aux.vna_next;
+				continue;
+			}
 			if(!ver)
 				mlibc::panicLogger()
 					<< "mlibc: Object " << target->name
