@@ -451,6 +451,8 @@ char *getusershell(void);
 void endusershell(void);
 void setusershell(void);
 int daemon(int __nochdir, int __noclose);
+/* Belka: BSD's revoke(2). */
+int revoke(const char *__path);
 
 #endif /* defined(_DEFAULT_SOURCE) */
 
