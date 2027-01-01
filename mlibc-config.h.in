@@ -27,11 +27,22 @@
 #	define _XOPEN_SOURCE 800
 #endif
 
-#if (defined(_DEFAULT_SOURCE) \
-	|| (!defined(__STRICT_ANSI__) \
-	&& !defined(_POSIX_SOURCE) \
-	&& !defined(_POSIX_C_SOURCE) \
-	&& !defined(_XOPEN_SOURCE)))
+/*
+ * Belka: a program that names no standard sees all of them, as with
+ * glibc and musl: POSIX 2024 and X/Open 800 as well as the extensions.
+ * C++ is not strict here; g++ -std=c++NN defines __STRICT_ANSI__, and
+ * C++ programs and libstdc++ expect POSIX (Linux's g++ defines
+ * _GNU_SOURCE for them; Belka's does not).
+ */
+#if !defined(_POSIX_SOURCE) && !defined(_POSIX_C_SOURCE) \
+	&& !defined(_XOPEN_SOURCE) \
+	&& (!defined(__STRICT_ANSI__) || defined(__cplusplus))
+#	undef _DEFAULT_SOURCE
+#	define _DEFAULT_SOURCE	1
+#	define __MLIBC_ALL_STANDARDS 1
+#endif
+
+#if defined(_DEFAULT_SOURCE)
 #	undef _DEFAULT_SOURCE
 #	define _DEFAULT_SOURCE	1
 #endif
@@ -95,6 +106,27 @@
 #elif defined(_XOPEN_SOURCE) && (_XOPEN_SOURCE-0) < 800
 #	define __MLIBC_XOPEN 700
 #elif defined(_XOPEN_SOURCE) && (_XOPEN_SOURCE-0) >= 800
+#	define __MLIBC_XOPEN 800
+#endif
+
+/* Belka: all of them (above), without defining the user's macros. */
+#ifdef __MLIBC_ALL_STANDARDS
+#	undef __MLIBC_ALL_STANDARDS
+#	undef __MLIBC_POSIX1
+#	undef __MLIBC_POSIX2
+#	undef __MLIBC_POSIX1993
+#	undef __MLIBC_POSIX1995
+#	undef __MLIBC_POSIX2001
+#	undef __MLIBC_POSIX2008
+#	undef __MLIBC_POSIX2024
+#	undef __MLIBC_XOPEN
+#	define __MLIBC_POSIX1 1
+#	define __MLIBC_POSIX2 1
+#	define __MLIBC_POSIX1993 1
+#	define __MLIBC_POSIX1995 1
+#	define __MLIBC_POSIX2001 1
+#	define __MLIBC_POSIX2008 1
+#	define __MLIBC_POSIX2024 1
 #	define __MLIBC_XOPEN 800
 #endif
 
