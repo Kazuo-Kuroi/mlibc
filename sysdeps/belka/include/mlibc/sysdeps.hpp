@@ -141,6 +141,7 @@ struct BelkaSysdepTags :
 	Fstatvfs,
 	Utimensat,
 	Nice,
+	InetConfigured,
 	ClockSet,
 	Ttyname,
 	GetPriority,

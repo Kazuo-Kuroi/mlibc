@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <netinet/in.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <sys/file.h>
@@ -1159,6 +1160,40 @@ int Sysdeps<Listen>::operator()(int fd, int backlog) {
 
 int Sysdeps<Connect>::operator()(int fd, const struct sockaddr *addr, socklen_t size) {
 	return sc(belka::SYS_connect, fd, addr, size).error;
+}
+
+/*
+ * getaddrinfo's AI_ADDRCONFIG: whether each family can be used, as musl
+ * decides it, by connecting a datagram socket to its loopback address
+ * (which sends nothing). A kernel without the family, or with no route,
+ * refuses; loopback counts, so a machine with no network still resolves
+ * names for its own servers.
+ */
+static bool family_usable(const struct sockaddr *addr, socklen_t len) {
+	auto r = sc(belka::SYS_socket, addr->sa_family, SOCK_DGRAM, 0);
+	if (r.error)
+		return false;
+	bool ok = sc(belka::SYS_connect, r.value, addr, len).error == 0;
+	sc(belka::SYS_close, r.value);
+	return ok;
+}
+
+int Sysdeps<InetConfigured>::operator()(bool *ipv4, bool *ipv6) {
+	/* Bytes in network order: ld.so, which has this file too, has no htons. */
+	static const uint8_t addr4[4] = {127, 0, 0, 1};
+	struct sockaddr_in lo4{};
+	lo4.sin_family = AF_INET;
+	lo4.sin_port = 0xffff;
+	memcpy(&lo4.sin_addr, addr4, sizeof(addr4));
+	struct sockaddr_in6 lo6{};
+	lo6.sin6_family = AF_INET6;
+	lo6.sin6_port = 0xffff;
+	lo6.sin6_addr.s6_addr[15] = 1;
+	*ipv4 = family_usable(reinterpret_cast<struct sockaddr *>(&lo4),
+			sizeof(lo4));
+	*ipv6 = family_usable(reinterpret_cast<struct sockaddr *>(&lo6),
+			sizeof(lo6));
+	return 0;
 }
 
 int Sysdeps<Accept>::operator()(int fd, int *newfd, struct sockaddr *addr,
